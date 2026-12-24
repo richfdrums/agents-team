@@ -1,0 +1,6 @@
+{
+  "lead":     {"contents": "write", "issues": "write", "pull_requests": "write", "checks": "read", "actions": "read"},
+  "designer": {"contents": "write", "issues": "write", "pull_requests": "write"},
+  "engineer": {"contents": "write", "issues": "write", "pull_requests": "write", "checks": "read", "actions": "read"},
+  "qa":       {"contents": "read",  "issues": "write", "pull_requests": "write", "checks": "read", "actions": "read"}
+}

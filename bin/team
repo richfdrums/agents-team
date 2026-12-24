@@ -1,0 +1,233 @@
+#!/usr/bin/env -S python3 -I
+"""GitHub identities for the team. Each member acts through its own GitHub App.
+
+  team create <member>             register the member's app (Rich confirms it in the browser)
+  team check <member>              show who the member is on GitHub and which repos it can reach
+  team as <member> gh|git ...      run one command as the member
+
+Private keys live in the macOS Keychain (service "agent-team"). members/<name>/identity.json holds only public
+details. Every command gets a new token, valid for at most an hour. If the identity can't be used, nothing runs:
+there is no fallback to Rich's login.
+"""
+import base64, html, http.server, json, os, re, secrets, subprocess, sys, tempfile, time
+import urllib.error, urllib.parse, urllib.request, webbrowser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+API = "https://api.github.com"
+SERVICE = "agent-team"
+
+
+class Problem(Exception):
+    pass
+
+
+def api(method, path, token=None):
+    req = urllib.request.Request(API + path, method=method, headers={
+        "Accept": "application/vnd.github+json", "User-Agent": "agent-team",
+        **({"Authorization": f"Bearer {token}"} if token else {})})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as r:
+            return json.load(r)
+    except urllib.error.HTTPError as e:
+        raise Problem(f"GitHub refused {method} {path.split('?')[0]}: HTTP {e.code}") from None
+    except urllib.error.URLError as e:
+        raise Problem(f"Couldn't reach GitHub: {e.reason}") from None
+
+
+# Members
+
+def member_dir(name):
+    if not re.fullmatch(r"[a-z][a-z0-9-]*", name) or not (ROOT / "members" / name).is_dir():
+        raise Problem(f"No member called {name!r} in members/")
+    return ROOT / "members" / name
+
+
+def role_of(name):
+    for line in (ROOT / "team.md").read_text().splitlines():
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if cells and cells[0].lower() == name and len(cells) > 1:
+            found = re.search(r"roles/([a-z0-9-]+)\.md", cells[1])
+            if found:
+                return found.group(1)
+    raise Problem(f"{name} has no role in team.md")
+
+
+def identity(name):
+    path = member_dir(name) / "identity.json"
+    if not path.exists():
+        raise Problem(f"{name} has no GitHub identity yet. Rich can run: bin/team create {name}")
+    return json.loads(path.read_text())
+
+
+# Keychain
+
+def save_key(name, pem):
+    # Through stdin, so the key never shows up in the process list.
+    packed = base64.b64encode(pem.encode()).decode()
+    subprocess.run(["/usr/bin/security", "-i"], text=True, capture_output=True,
+                   input=f'add-generic-password -U -s {SERVICE} -a {name} -w {packed}\n')
+    if load_key(name) != pem:
+        raise Problem("The Keychain didn't store the key")
+
+
+def load_key(name):
+    r = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", SERVICE, "-a", name, "-w"],
+                       capture_output=True, text=True)
+    if r.returncode:
+        raise Problem(f"No key for {name} in the Keychain")
+    return base64.b64decode(r.stdout.strip()).decode()
+
+
+# Tokens
+
+def b64(data):
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
+
+
+def app_jwt(client_id, pem):
+    now = int(time.time())
+    head = b64(b'{"alg":"RS256","typ":"JWT"}')
+    body = b64(json.dumps({"iat": now - 60, "exp": now + 540, "iss": client_id}).encode())
+    # openssl needs a file; this one is private to the user and removed at once.
+    with tempfile.NamedTemporaryFile("w", suffix=".key") as f:
+        f.write(pem)
+        f.flush()
+        r = subprocess.run(["openssl", "dgst", "-sha256", "-sign", f.name],
+                           input=f"{head}.{body}".encode(), capture_output=True)
+    if r.returncode:
+        raise Problem("Couldn't sign with the member's key")
+    return f"{head}.{body}.{b64(r.stdout)}"
+
+
+def access(name):
+    who = identity(name)
+    jwt = app_jwt(who["client_id"], load_key(name))
+    installs = api("GET", "/app/installations", jwt)
+    if len(installs) != 1:
+        raise Problem(f"Expected one installation of {who['slug']}, found {len(installs)}. "
+                      f"Install it: https://github.com/apps/{who['slug']}/installations/new")
+    return who, api("POST", f"/app/installations/{installs[0]['id']}/access_tokens", jwt)["token"]
+
+
+# Running a command as a member
+
+def member_env(who, token, config_dir, base=os.environ):
+    """An environment where gh and git know only the member's token, never Rich's logins."""
+    env = {k: v for k, v in base.items()
+           if not re.match(r"(GH_|GITHUB_|GIT_)", k) and k != "SSH_AUTH_SOCK"}
+    bot = f"{who['slug']}[bot]"
+    email = f"{who['bot_id']}+{bot}@users.noreply.github.com"
+    helper = '!f() { test "$1" = get && echo username=x-access-token && echo "password=$GH_TOKEN"; }; f'
+    settings = [
+        ("credential.helper", ""),  # empty clears every helper set before it
+        ("credential.https://github.com.helper", ""),
+        ("credential.https://github.com.helper", helper),
+        ("url.https://github.com/.insteadOf", "git@github.com:"),
+        ("url.https://github.com/.insteadOf", "ssh://git@github.com/"),
+        ("commit.gpgSign", "false"),  # Rich's signature isn't the member's
+        ("tag.gpgSign", "false"),
+    ]
+    env.update(GH_TOKEN=token, GH_CONFIG_DIR=config_dir, GH_PROMPT_DISABLED="1", GIT_TERMINAL_PROMPT="0",
+               GIT_SSH_COMMAND="false", GIT_AUTHOR_NAME=bot, GIT_COMMITTER_NAME=bot,
+               GIT_AUTHOR_EMAIL=email, GIT_COMMITTER_EMAIL=email, GIT_CONFIG_COUNT=str(len(settings)))
+    for i, (key, value) in enumerate(settings):
+        env[f"GIT_CONFIG_KEY_{i}"], env[f"GIT_CONFIG_VALUE_{i}"] = key, value
+    return env
+
+
+def run_as(name, command):
+    if not command or command[0] not in ("gh", "git"):
+        raise Problem("Only gh and git run as a member")
+    who, token = access(name)
+    with tempfile.TemporaryDirectory() as config_dir:
+        return subprocess.run(command, env=member_env(who, token, config_dir)).returncode
+
+
+def check(name):
+    who, token = access(name)
+    repos = api("GET", "/installation/repositories?per_page=100", token)["repositories"]
+    print(f"{name} is {who['slug']}[bot] on GitHub ({role_of(name)})")
+    print("Can reach: " + (", ".join(r["full_name"] for r in repos) or "no repos"))
+
+
+# Registering an app
+
+def manifest(name, role, redirect, permissions):
+    return {"name": f"{name}-agent", "url": "https://github.com", "public": False, "redirect_url": redirect,
+            "description": f"{name.capitalize()}, an AI {role} on a small software team.",
+            "default_permissions": {"metadata": "read", **permissions}, "default_events": []}
+
+
+def create(name):
+    folder, role = member_dir(name), role_of(name)
+    if (folder / "identity.json").exists():
+        raise Problem(f"{name} already has an identity. Remove its identity.json first to replace it")
+    permissions = json.loads((ROOT / "roles" / "permissions.json").read_text())[role]
+    state, got = secrets.token_urlsafe(24), {}
+
+    class Page(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_GET(self):
+            url = urllib.parse.urlparse(self.path)
+            query = urllib.parse.parse_qs(url.query)
+            if url.path == "/":
+                data = html.escape(json.dumps(manifest(name, role, f"http://127.0.0.1:{port}/done", permissions)))
+                text = (f"<h1>Register {html.escape(name)}</h1><p>GitHub will show the name, which you can change, and "
+                        f"ask you to confirm.</p><form method=post action='https://github.com/settings/apps/new?state={state}'>"
+                        f"<input type=hidden name=manifest value=\"{data}\"><button>Continue to GitHub</button></form>")
+            elif url.path == "/done" and secrets.compare_digest(query.get("state", [""])[0], state) and "code" in query:
+                got["code"] = query["code"][0]
+                text = "<h1>Done</h1><p>Go back to the terminal.</p>"
+            else:
+                self.send_error(404)
+                return
+            body = f"<!doctype html><meta charset=utf-8><title>Team</title><body style='font:18px system-ui;margin:3em'>{text}".encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), Page)
+    server.timeout = 5
+    port = server.server_port
+    print(f"Opening http://127.0.0.1:{port}/ (waiting up to 15 minutes; Ctrl-C to stop)")
+    webbrowser.open(f"http://127.0.0.1:{port}/")
+    deadline = time.time() + 900
+    while "code" not in got and time.time() < deadline:
+        server.handle_request()
+    server.server_close()
+    if "code" not in got:
+        raise Problem("Nothing came back from GitHub, so nothing was saved")
+    app = api("POST", f"/app-manifests/{urllib.parse.quote(got['code'], safe='')}/conversions")
+    save_key(name, app["pem"])
+    bot = api("GET", f"/users/{app['slug']}%5Bbot%5D")
+    (folder / "identity.json").write_text(json.dumps(
+        {"slug": app["slug"], "app_id": app["id"], "client_id": app["client_id"], "bot_id": bot["id"]}, indent=2) + "\n")
+    print(f"{name} is {app['slug']}[bot]. The key is in your Keychain.")
+    print(f"Next, install it on the repos you choose: https://github.com/apps/{app['slug']}/installations/new")
+    print(f"Then run: bin/team check {name}")
+
+
+def main(args):
+    try:
+        if len(args) == 2 and args[0] == "create":
+            create(args[1])
+        elif len(args) == 2 and args[0] == "check":
+            check(args[1])
+        elif len(args) >= 3 and args[0] == "as":
+            return run_as(args[1], args[2:])
+        else:
+            print(__doc__)
+            return 2
+    except Problem as e:
+        print(f"team: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
