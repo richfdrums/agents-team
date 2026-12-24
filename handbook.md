@@ -31,6 +31,23 @@ those too.
 
 Only one member at a time edits a given set of files. Work in parallel only when the pieces do not touch.
 
+## Pace
+
+Rich wants work to move quickly. The lead plans for it:
+
+- **Overlap.** The engineer starts the next step while QA tests the last one, when the two do not touch the same files.
+  QA tests a fixed copy. If the test fails, fixing it comes first.
+- **Match testing to risk.** For each step, QA runs the test suite and checks what the step changed and what it could
+  break, on one device. Saved data, money and anything hard to undo always get a thorough check. The full check, with
+  every device, theme and text size and everything that worked before, happens once, at the end.
+- **One change per step.** A problem found on the way goes to the repo's issues, unless the step caused it or Rich wants
+  it fixed now.
+- **A time limit.** When a step passes 90 minutes, building and testing together, the lead tells Rich why and offers
+  something to cut. The work carries on meanwhile.
+- **Test tools once.** Build what testing needs in the first step, and reuse it.
+
+Going faster never means saying something was checked when it was not. List what is left for the full check.
+
 ## A new project
 
 Rich makes a folder, opens a session there, and asks it to read this and act as the lead. The lead takes it from there:
@@ -47,7 +64,12 @@ Rich makes a folder, opens a session there, and asks it to read this and act as 
 4. **Direction.** The designer offers a few that differ in structure. Rich picks one, and it becomes the spec.
 5. **First slice.** Build the smallest thing that works from start to finish, with tests and a way for Rich to try it.
    QA checks it before anything is added.
-6. **Then in steps.** Each is small enough to try on its own, and passes QA before the next one starts.
+6. **Then in steps.** Each is small enough to try on its own, and is published only after it passes QA. "Pace" says how
+   steps overlap.
+7. **Halfway, a real device.** Ask Rich to try the app on the device it is for. The lead says what to look at.
+8. **At the end, a retro.** Every project gets one, new or not. The lead writes `retros/<date>-<project>.md` here: how it
+   went, what to change, what is left over, Rich's view and a copy of everyone's notes. Rich decides which changes come
+   into this handbook.
 
 What nobody is working on yet goes in the repo's issues.
 

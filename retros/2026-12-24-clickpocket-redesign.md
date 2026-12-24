@@ -66,7 +66,9 @@ repo were made in between, the same evening.
 
 Step 4 shows what's possible: one clear change, built, tested and published in under an hour.
 
-## How to go faster (proposed)
+## How to go faster
+
+Rich agreed to these, and they are in the handbook under "Pace".
 
 1. **Overlap the work.** Orrin starts the next step while Tove tests the last one, whenever the two don't touch the same
    files. If a test fails, fixing it comes first.
@@ -90,12 +92,11 @@ full check, where they cost more to fix.
 | Give a limit, not only an example, for anything that can grow | Isolde | In their notes |
 | Repeat a doubtful result without the test tool before reporting it | Tove, Orrin | In their notes |
 | Say what is happening during long work, before Rich asks | Corbel | In their notes |
+| The five ways to go faster, above | Corbel | In the handbook |
+| Rich tries the app on a real device halfway through | Corbel, Rich | In the handbook |
+| A retro after every project | Corbel | In the handbook |
 
-**Ideas for Rich to decide**
-
-- Try the app on a real phone halfway through, not only at the end. Tove's guess is that one short session would find more
-  than another round on simulators.
-- Write a retro like this after every project, and make it a step in the handbook.
+Tove's guess is that one short session on a real phone would find more than another round on simulators.
 
 ## Left over
 
