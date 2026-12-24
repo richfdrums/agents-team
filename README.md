@@ -7,6 +7,7 @@ work in other repos.
 - `team.md`: who is on the team
 - `roles/`: each job, its decisions and its GitHub permissions
 - `members/<name>/`: `me.md` (persona), `notes.md` (memory), `picture.svg` and `picture.png` (avatar)
+- `retros/`: a look back at each project, with everyone's notes from the time
 - `bin/team`: GitHub identities
 - `bin/slack`: Slack messages, one app for the whole team
 - `tests/`: `python3 -m unittest discover tests`
