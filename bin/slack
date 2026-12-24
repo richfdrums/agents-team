@@ -3,6 +3,7 @@
 
   slack setup                                  store the app's token (Rich runs this in Terminal)
   slack check                                  show the workspace, the owner and the channels
+  slack add <channel>                          make a channel for a new project, and invite Rich
   slack post <member> <channel> [thread]       post the message on standard input
   slack ask <member> <channel>                 the same, and mention Rich; prints the thread to wait on
   slack wait <channel> <thread> [minutes]      wait for Rich's reply, in the thread or the channel (default 480, exit 3 if none)
@@ -19,7 +20,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 CONFIG = ROOT / "slack.json"
 SERVICE, ACCOUNT = "agent-team", "slack"
-CHANNELS = ["team", "click-pocket"]
+CHANNELS = ["team"]  # Projects get theirs from "slack add"
 POLL_SECONDS = 15
 SECRET = re.compile(r"xox[a-z]-|xapp-|gh[pousr]_\w{20}|github_pat_|sk-ant-|-----BEGIN [A-Z ]*PRIVATE KEY")
 
@@ -183,6 +184,40 @@ def make_channel(name, have, token):
     raise Problem(f"Slack says #{name} and the names tried in its place are taken")
 
 
+def open_channel(name, have, owner, token):
+    """Finds or makes the channel, with the app and Rich in it. Returns its id, and its name for people to read."""
+    real, channel = make_channel(name, have, token)
+    api("conversations.join", token, channel=channel)
+    try:
+        api("conversations.invite", token, channel=channel, users=owner)
+    except Problem as e:
+        if "already_in_channel" not in str(e):
+            raise
+    return channel, f"#{real}" + (f" (#{name} was taken)" if real != name else "")
+
+
+def public_channels(token):
+    return {c["name"]: c["id"] for c in pages("conversations.list", "channels", token,
+                                              types="public_channel", exclude_archived="true")}
+
+
+def save_config(c):
+    CONFIG.write_text(json.dumps(c, indent=2) + "\n")
+
+
+def add(name):
+    name = name.lstrip("#")
+    if not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,69}", name):
+        raise Problem("A channel name is lowercase letters, numbers, - and _, up to 70 long")
+    c, token = config(), load_token()
+    if name in c["channels"]:
+        print(f"There's already a channel for {name}")
+        return
+    c["channels"][name], shown = open_channel(name, public_channels(token), c["owner"], token)
+    save_config(c)
+    print(f"Done. Post to it as {name}. In Slack: {shown}")
+
+
 def setup():
     if not sys.stdin.isatty():
         raise Problem("Run this yourself in Terminal, so the token is typed only there")
@@ -196,20 +231,15 @@ def setup():
     label = owner.get("real_name") or owner["name"]
     if input(f"The workspace is {team!r}, and the team will answer only to {label}. Is that you? [y/N] ").strip().lower() != "y":
         raise Problem("Stopped. Nothing was saved")
-    have = {c["name"]: c["id"] for c in pages("conversations.list", "channels", token,
-                                              types="public_channel", exclude_archived="true")}
+    have = public_channels(token)
+    # Set up again, it keeps the projects' channels.
+    before = config()["channels"] if CONFIG.exists() else {}
     channels, names = {}, []
-    for name in CHANNELS:
-        real, channels[name] = make_channel(name, have, token)
-        names.append(f"#{real}" + (f" (#{name} was taken)" if real != name else ""))
-        api("conversations.join", token, channel=channels[name])
-        try:
-            api("conversations.invite", token, channel=channels[name], users=owner["id"])
-        except Problem as e:
-            if "already_in_channel" not in str(e):
-                raise
+    for name in dict.fromkeys([*CHANNELS, *before]):
+        channels[name], shown = open_channel(name, have, owner["id"], token)
+        names.append(shown)
     save_token(token)
-    CONFIG.write_text(json.dumps({"team": team, "owner": owner["id"], "channels": channels}, indent=2) + "\n")
+    save_config({"team": team, "owner": owner["id"], "channels": channels})
     print(f"Done. The token is in your Keychain. Channels: {', '.join(names)}")
 
 
@@ -227,6 +257,8 @@ def main(args):
             setup()
         elif verb == "check" and not rest:
             check()
+        elif verb == "add" and len(rest) == 1:
+            add(rest[0])
         elif verb == "post" and len(rest) in (2, 3):
             print(post(rest[0], rest[1], sys.stdin.read(), *rest[2:]))
         elif verb == "ask" and len(rest) == 2:

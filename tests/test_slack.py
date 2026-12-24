@@ -97,6 +97,24 @@ class Slack(unittest.TestCase):
         self.replies = [slack.Problem("Slack refused conversations.replies: invalid_auth")]
         self.assertEqual(self.run_cli("wait", "team", "900.1")[0], 1)
 
+    def test_add_makes_a_project_channel_and_keeps_the_others(self):
+        made = []
+
+        def api(method, _token, **args):
+            made.append((method, args))
+            return {"conversations.list": {"channels": [{"name": "team", "id": "C1"}]},
+                    "conversations.create": {"channel": {"id": "C9"}}}.get(method, {})
+
+        with mock.patch.object(slack, "api", api):
+            self.assertEqual(self.run_cli("add", "#new-app")[0], 0)
+            self.assertEqual(json.loads(slack.CONFIG.read_text()),
+                             {"team": "T", "owner": "U1", "channels": {"team": "C1", "new-app": "C9"}})
+            self.assertIn(("conversations.invite", {"channel": "C9", "users": "U1"}), made)
+            made.clear()
+            self.assertEqual(self.run_cli("add", "new-app")[0], 0)
+            self.assertEqual(self.run_cli("add", "New App")[0], 1)
+            self.assertEqual(made, [])
+
     def test_setup_needs_a_terminal(self):
         code, _, err = self.run_cli("setup", text="xoxb-1")
         self.assertEqual(code, 1)
@@ -105,7 +123,7 @@ class Slack(unittest.TestCase):
 
 
 class Setup(unittest.TestCase):
-    def run_setup(self, answer, token="xoxb-1-a", taken=()):
+    def run_setup(self, answer, token="xoxb-1-a", taken=(), before=("click-pocket",)):
         calls = []
 
         def api(method, _token, **args):
@@ -124,8 +142,12 @@ class Setup(unittest.TestCase):
              mock.patch.object(slack, "api", api), mock.patch.object(slack, "save_token") as save, \
              mock.patch.object(slack.getpass, "getpass", return_value=token), mock.patch("builtins.input", return_value=answer), \
              mock.patch.object(sys, "stdin", tty), redirect_stdout(io.StringIO()) as out, redirect_stderr(io.StringIO()):
+            if before:
+                slack.CONFIG.write_text(json.dumps({"team": "T", "owner": "U1", "channels": dict.fromkeys(before, "C0")}))
+            start = slack.CONFIG.read_text() if before else None
             code = slack.main(["setup"])
             saved = slack.CONFIG.read_text() if slack.CONFIG.exists() else None
+            saved = None if saved == start else saved
         return code, saved, save, out.getvalue(), calls
 
     def test_saves_ids_only(self):
@@ -134,6 +156,10 @@ class Setup(unittest.TestCase):
         self.assertEqual(json.loads(saved), {"team": "T", "owner": "U1", "channels": {"team": "C1", "click-pocket": "C2"}})
         save.assert_called_once_with("xoxb-1-a")
         self.assertNotIn("xoxb", saved + out)
+
+    def test_a_first_setup_makes_only_the_team_channel(self):
+        code, saved, *_ = self.run_setup("y", before=())
+        self.assertEqual((code, json.loads(saved)["channels"]), (0, {"team": "C1"}))
 
     def test_a_taken_name_gets_another(self):
         code, saved, _, out, calls = self.run_setup("y", taken=["click-pocket"])

@@ -31,7 +31,8 @@ One Slack app posts under each member's name and GitHub picture.
 2. At https://api.slack.com/apps, choose **Create New App**, then **From a manifest**. Pick the workspace, choose
    JSON, and paste `bin/slack-app.json`. Create it, then **Install to Workspace**.
 3. Under **OAuth & Permissions**, copy the **Bot User OAuth Token**. In Terminal, run `bin/slack setup` and paste it
-   there, never in a chat. It goes into your Keychain, and the channels are made for you.
+   there, never in a chat. It goes into your Keychain, and `#team` is made for you.
+4. For each project, run `bin/slack add <project>` to make its channel.
 
 To cut it off, remove the app from the workspace, or run `security delete-generic-password -s agent-team -a slack`.
 
@@ -40,6 +41,13 @@ To cut it off, remove the app from the workspace, or run `security delete-generi
 Open Claude Code in a project and say:
 
 > Read `handbook.md` in <path to this repo> and act as the lead. I want ...
+
+For a new product, make a folder for it, open Claude Code there, and say:
+
+> Read `handbook.md` in <path to this repo> and act as the lead. This is a new product. The idea is ... Do not build
+> anything yet. Ask me what you need to know, then write a brief for me to approve.
+
+"A new project" in the handbook has the steps after that.
 
 The lead starts the other members as subagents, each told its name and pointed at this repo.
 

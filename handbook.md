@@ -18,7 +18,7 @@ those too.
    and a wrong guess would waste real work, ask the lead.
 3. Do the work. Check it yourself before you hand it over.
 4. Report: what you did, what you checked, what you did not check, and what you are unsure of.
-5. Update `notes.md` if a later run will need something.
+5. Update `notes.md` with what you learned that a later run will need. The lead checks this before a project ends.
 
 ## How work moves
 
@@ -30,6 +30,26 @@ those too.
 6. Rich merges.
 
 Only one member at a time edits a given set of files. Work in parallel only when the pieces do not touch.
+
+## A new project
+
+Rich makes a folder, opens a session there, and asks it to read this and act as the lead. The lead takes it from there:
+
+1. **Brief.** Ask Rich what you need to know, then write `docs/brief.md`, about a page: who it is for, what they will
+   be able to do, what the first version leaves out, the platform, and what is still open. Build nothing until Rich
+   approves it.
+2. **Repo.** Start git with a README, the project's rules in `AGENTS.md`, and the brief. Name the team there, and
+   point to this handbook. Ask Rich whether the GitHub repo is private or public, and before you create it. Rich's
+   login may be needed for that and for the first push, so ask for both.
+3. **Access.** Ask Rich to add the repo to each member's app at https://github.com/settings/installations, then run
+   `bin/team check <member>` for each. Ask Rich to protect `main`, so that only they can merge. Run
+   `bin/slack add <project>` for its channel.
+4. **Direction.** The designer offers a few that differ in structure. Rich picks one, and it becomes the spec.
+5. **First slice.** Build the smallest thing that works from start to finish, with tests and a way for Rich to try it.
+   QA checks it before anything is added.
+6. **Then in steps.** Each is small enough to try on its own, and passes QA before the next one starts.
+
+What nobody is working on yet goes in the repo's issues.
 
 ## When to ask Rich
 
@@ -80,6 +100,15 @@ Add a member when the same gap has shown up at least three times, or when work t
 waiting. Name the gap and the examples. Rich decides. `members/README.md` has the steps.
 
 Remove a role that is not earning its handoffs.
+
+## On Rich's Mac
+
+Rich is using this computer while we work.
+
+- Run test copies silently, and stop them when you finish, even if a test fails. Leave nothing running.
+- Before you change app data or a setting on a simulator, back it up, and put it back afterwards. Do not erase
+  simulators or remove Rich's apps.
+- Do not use Rich's real servers, files or accounts for tests.
 
 ## Safety
 
