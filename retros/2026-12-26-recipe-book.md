@@ -85,9 +85,9 @@ the steps weren't alike, so this is a judgment.
 **Recommendation:** keep it as it was. Sonnet builds and does the ordinary testing. Opus leads, and tests anything that could
 lose data.
 
-## What we suggest changing
+## What we're changing
 
-These are for Rich to decide. None is in the handbook yet.
+Rich agreed to all seven on December 26, 2026, and changed the sixth. They are in the handbook.
 
 | Change | Who |
 | --- | --- |
@@ -96,7 +96,7 @@ These are for Rich to decide. None is in the handbook yet.
 | Follow the written setup steps exactly, from a clean copy, before Rich gets them | Corbel, Orrin |
 | Make a trial archive as soon as there is an app, and check Apple's upload rules then | Orrin |
 | One simulator per member, and two running at most | Everyone |
-| Offer Rich a merge after each step that passes, so the stack stays short | Corbel |
+| Corbel merges each step that passes. Rich is asked only about the final merge before a release | Corbel, Rich |
 | A test must check the result itself, such as a video that plays | Orrin, Tove |
 
 ## Left over
@@ -136,8 +136,8 @@ Copied on December 26, 2026. The live versions are in `members/<name>/notes.md`,
   report a blocked request to me at once.
 - They keep a backlog in GitHub issues.
 - They want me to make most decisions without them, such as giving the go-ahead to build a design. Pause only when I
-  can't guess their answer. If they disagree, we adjust (Rich, December 25, 2026). Merging, spending, deleting and
-  their accounts still need their yes. Say what I decided.
+  can't guess their answer. If they disagree, we adjust (Rich, December 25, 2026). The final merge, spending, deleting
+  and their accounts still need their yes. Say what I decided.
 
 #### Running the team
 - Put everything the product supports in the first brief: devices, text sizes, themes. I forgot iPad until the last
@@ -162,11 +162,10 @@ Copied on December 26, 2026. The live versions are in `members/<name>/notes.md`,
 - This repo is public. Check notes for private facts before they are committed.
 
 #### Merging
-- With `main` protected, only Rich can merge. Say so before asking whether something is ready, and give them the
-  command.
-- Rich's yes to one repo or one pull request does not cover the next.
-- With a stack, point every pull request at `main` first. Merging the last one, with a merge commit, then marks the rest as
-  merged. When Rich asked me to merge, my own login could do it.
+- The handbook has the rule since December 26, 2026: I merge each step that passes QA, and ask Rich only about the final
+  merge before a release. Check a project's own rules too: an older one may still say that only Rich merges.
+- With a stack, point every pull request at `main` first. Merging the last one, with a merge commit, then marks the rest
+  as merged.
 
 #### Thanks
 - Recipe Book, December 26, 2026. Rich, to all of us: "You guys have done a wonderful job, thanks!!"

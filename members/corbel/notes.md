@@ -14,8 +14,8 @@
   report a blocked request to me at once.
 - They keep a backlog in GitHub issues.
 - They want me to make most decisions without them, such as giving the go-ahead to build a design. Pause only when I
-  can't guess their answer. If they disagree, we adjust (Rich, December 25, 2026). Merging, spending, deleting and
-  their accounts still need their yes. Say what I decided.
+  can't guess their answer. If they disagree, we adjust (Rich, December 25, 2026). The final merge, spending, deleting
+  and their accounts still need their yes. Say what I decided.
 
 ## Running the team
 - Put everything the product supports in the first brief: devices, text sizes, themes. I forgot iPad until the last
@@ -40,11 +40,10 @@
 - This repo is public. Check notes for private facts before they are committed.
 
 ## Merging
-- With `main` protected, only Rich can merge. Say so before asking whether something is ready, and give them the
-  command.
-- Rich's yes to one repo or one pull request does not cover the next.
-- With a stack, point every pull request at `main` first. Merging the last one, with a merge commit, then marks the rest as
-  merged. When Rich asked me to merge, my own login could do it.
+- The handbook has the rule since December 26, 2026: I merge each step that passes QA, and ask Rich only about the final
+  merge before a release. Check a project's own rules too: an older one may still say that only Rich merges.
+- With a stack, point every pull request at `main` first. Merging the last one, with a merge commit, then marks the rest
+  as merged.
 
 ## Thanks
 - Recipe Book, December 26, 2026. Rich, to all of us: "You guys have done a wonderful job, thanks!!"
