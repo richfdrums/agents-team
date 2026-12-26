@@ -65,7 +65,7 @@ the verdict was posted.
 - **We overloaded Rich's Mac.** Too many simulators ran at once, crash windows kept coming back, and Rich heard lock sounds.
   Two engineers also shared one simulator, because Corbel put them there.
 - **We hit the usage limit's edge:** 96% of the five-hour limit on December 25.
-- **Apple's privacy file was missing** until an hour before the upload. Only a last trial archive showed it.
+- **Apple's privacy file was missing** until less than half an hour before the upload. Only a last trial archive showed it.
 - **Nothing was merged until the end.** By then 22 pull requests stood on top of each other. It worked, but one bad one near
   the bottom would have been painful.
 
