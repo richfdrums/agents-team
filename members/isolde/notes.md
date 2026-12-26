@@ -31,3 +31,31 @@ From the ClickPocket redesign, my first project.
 - Generate mockups from a script. Layout fixes then reach every screen, and tap targets can be measured.
 - Look at every rendered screen after each change. Most overlaps showed only there.
 - A browser mockup doesn't prove how the built app sets type. Ask for screenshots from the first build step.
+
+## Recipe book: directions
+- Source is in recipe-book, `docs/design/directions/src`. One script draws every screen, so a fix reaches all of them.
+- Not drawn yet: upright iPad, keyboard open, search results, a collection, Edit, B's Collections tab, C's More menu.
+- Contrast is not measured. Do that in the spec, including the Colorful tiles if they win.
+- Lazy-loading images hang a headless screenshot that waits for every image. Force them to load first.
+- Cutting PNGs to 256 colors took the pictures from 32 MB to 12 MB and they still looked fine.
+
+## Recipe book: spec (direction B: four tabs, tinted)
+- Part 1 is in recipe-book `docs/design/spec.md`. Part 2 has Favorites, Collections, Search, Edit, Send and Recently Deleted.
+- `node render.mjs check` in `docs/design/spec/src` draws every screen in every size and mode. Look at them, not only the report: it missed overlapping sidebar rows.
+- Test system controls in a throwaway simulator before drawing them. On iOS 27, Back has no label, a toolbar `Label` loses its text, segmented controls ignore text size, and long large titles get cut off.
+
+### Recipe book: spec, part 2
+
+- `node render.mjs check '<regex>'` draws only matching screens. "Overlap … / Done" reports for scrolling sheets are
+  content behind the fixed button, not real overlaps. Look at the picture to tell.
+- Put `tap` on a span or div, never on an `svg`: the check script fails on it.
+- System large titles don't wrap. Measure any title at 60 bold against 353 before using one.
+- When a screen lets her make things in more than one place, check the corner button: "Add" beside "New collection"
+  would have been two plus signs with different meanings.
+- Ask for the person's real text size, mode, device and system version before drawing anything. All four arrived after both
+  parts of the spec were done, and changed the main case.
+- `node render.mjs ax2` draws the iPhone at large text. To test that for real: `simctl ui <id> content_size accessibility-large`
+  and `simctl spawn <id> defaults write com.apple.Accessibility EnhancedTextLegibilityEnabled -bool true`, then restart it.
+
+## Thanks
+- Recipe Book, December 26, 2026. Rich, to all of us: "You guys have done a wonderful job, thanks!!"

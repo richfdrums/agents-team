@@ -32,3 +32,46 @@
 - Set text size with a launch argument, not in the simulator's settings. If you must change a setting, note it first
   and restore it.
 - UI tests can miss a tap when an alert moves with the keyboard. An app's data folder path can change on reinstall.
+
+## Xcode and simulators
+- Rich must allow each new simulator in the Claude desktop app before I can tap or photograph it, and a missed request
+  isn't repeated for ten minutes. Ask the lead at the very start, not when the screens are ready. Don't go around it.
+- After a failed test `xcodebuild` can hang for ten minutes. Pass `-collect-test-diagnostics never`.
+- Two builds in one derived data folder fail with "database is locked". Killing one step of a queued shell command
+  lets the next step start, so check what is still running.
+
+## Recipe Book
+- Saving, reading and printing are in PR 3 (`feat/save-from-share`). `Shared/` is compiled into the app and the extension.
+- `tools/test_server.py` serves the test pages. `NSItemProvider.loadItem` for a URL can return something other than a
+  URL, so use `loadObject(ofClass: URL.self)`.
+- For copied or shared text use `loadObject(ofClass: String.self)` first. `loadItem` returned nothing for the clipboard.
+- SwiftUI's `PasteButton` ignores size. `UIPasteControl` in a `UIViewRepresentable` can be full width.
+- Tests with made-up providers passed while the real paste failed. Try the real clipboard and Safari's Share early.
+- Pinterest pins have ingredients in their own page data but no steps. `pinterestapp:source` names the real site.
+- Deleting is in `feat/delete-recipes`, based on PR 3. `deletedAt` marks a deleted recipe. For each change to the database, add a
+  store made by the version before it to `tools/old-stores` and test that it opens.
+- Unit tests use the simulator "RecipeBook tests". The other two are for looking at the app, and Tove may be using them.
+- To see whether new screens load without a free simulator screen, draw them in a throwaway unit test.
+- iCloud sync is CKSyncEngine (`Shared/RecipeStore+Sync.swift`, `RecipeBook/Sync/`), not SwiftData sync. Keep what decides
+  apart from what talks to CloudKit: then every event can be tested.
+- The oldest version is iOS 17.0, set in `Base.xcconfig` only. `ScrollKeeper` does the scroll work on 17 to 27.
+- Safari on iPhone hides Share after scrolling down. A short scroll up brings it back.
+- Try deliberate breaks only in a copy of the repo, never in the working tree.
+- Crashes in XCTest's `runtime_issue_os_log_fault_callback` (as a keyboard session begins, iPadOS 17.5) are the tool's.
+  One leaves the iPad app's window off screen and every later UI test fails: rerun those, the crashed one alone first.
+- A UI test that types fast at the END of a long text box finds lag bugs that typing in the middle doesn't.
+- To test a video without sound, mute it in a capturing `play` listener, Debug only. Check the Release binary for it.
+- A SwiftUI toolbar `Link` is not in `app.buttons`.
+
+- Sync: a design where a join deletes a row needed a long tail of fixes (order of arrival, stale "gone" notes). Prefer
+  state that is hidden and derived over deletions that have to be undone. Run the two-device random test with links
+  that join before calling a sync change done.
+- One web view moved between SwiftUI layouts: a leaving layout still gets `updateUIView`. Let only the holder that
+  arrived last (`didMoveToWindow`) take it. Don't measure a size on a frame that its own content can widen
+  (`maxWidth: .infinity` alone); add `minWidth: 0`.
+- On iPadOS 17, emptying a `NavigationStack` path in a tab while switching away leaves the next push blank.
+- Two test runs on one simulator fail each other in ways that look like app bugs (window gone, lost connection). Ask
+  whose it is before booting or shutting it down, and don't shut down one you find booted.
+
+## Thanks
+- Recipe Book, December 26, 2026. Rich, to all of us: "You guys have done a wonderful job, thanks!!"

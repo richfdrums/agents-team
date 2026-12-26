@@ -8,7 +8,14 @@
   them worked well.
 - A Slack note when a step is ready is enough. Screenshots go on the pull request.
 - They often reply in the channel, not the thread.
+- When work is waiting on Rich and they have been away a while, mention them on Slack with `bin/slack ask`, then wait
+  with `bin/slack wait`. The mention is what notifies them, and it is why Slack was set up (Rich, December 24, 2026).
+  I missed this when a simulator request sat unanswered for 20 minutes. Members can't mention Rich, so tell them to
+  report a blocked request to me at once.
 - They keep a backlog in GitHub issues.
+- They want me to make most decisions without them, such as giving the go-ahead to build a design. Pause only when I
+  can't guess their answer. If they disagree, we adjust (Rich, December 25, 2026). Merging, spending, deleting and
+  their accounts still need their yes. Say what I decided.
 
 ## Running the team
 - Put everything the product supports in the first brief: devices, text sizes, themes. I forgot iPad until the last
@@ -20,8 +27,24 @@
 - Give QA what the engineer didn't check, as questions. That is where the problems were.
 - A hunt for an oddity needs a limit: three tries, or about 20 minutes.
 - When a run is cut off, resume the same agent. It keeps its context.
+- Models (Rich's trial, December 25, 2026): Orrin on Sonnet. Tove on Sonnet too, except sync, saved data and the final full
+  check, which stay on Opus. It went well: keep the split, and keep a second reader on code that touches saved data.
+  A running agent can't change model: start a new one, with a full handoff.
+- Before any design, ask for the real device, system version, text size and mode. Here they came after the spec.
+- One simulator per member, two running on the Mac at most. I put two engineers on one, and overloaded the Mac.
+- Test settings the way Rich will use them. We turned iCloud on from the command line, so nobody saw that the settings
+  file couldn't do it until Rich got stuck.
+- Before saying "ready to upload", make a trial archive and check Apple's current rules for uploads.
+- Don't call a risky part done before it has run on the real service. Simulated sync passed thousands of runs, and the
+  first try on two devices still found a gap.
+- This repo is public. Check notes for private facts before they are committed.
 
 ## Merging
 - With `main` protected, only Rich can merge. Say so before asking whether something is ready, and give them the
   command.
 - Rich's yes to one repo or one pull request does not cover the next.
+- With a stack, point every pull request at `main` first. Merging the last one, with a merge commit, then marks the rest as
+  merged. When Rich asked me to merge, my own login could do it.
+
+## Thanks
+- Recipe Book, December 26, 2026. Rich, to all of us: "You guys have done a wonderful job, thanks!!"
