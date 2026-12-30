@@ -38,6 +38,14 @@ One Slack app posts under each member's name and GitHub picture.
 
 To cut it off, remove the app from the workspace, or run `security delete-generic-password -s agent-team -a slack`.
 
+## Set up the contractor
+
+1. Install OpenCode and sign in to it. `bin/contractor run` needs nothing else.
+2. To use it from T3 Code too, run `bin/contractor provider`. Back up `~/.t3/userdata/settings.json`, and put the
+   output there under `providerInstances`, as `contractor`.
+
+Do step 2 again when the limits in `bin/contractor` change. Until then, `bin/contractor prepare` refuses to start a job.
+
 ## Start work
 
 Open Claude Code in a project and say:

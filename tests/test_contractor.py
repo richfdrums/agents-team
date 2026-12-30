@@ -78,12 +78,33 @@ class Job(unittest.TestCase):
             self.assertRaises(contractor.Problem, contractor.run, "team", "a job")
         self.assertEqual([Path(c).name for c in started], ["slack"])
 
-    def test_no_logins_and_the_rules_are_set(self):
-        env = contractor.contractor_env("/empty", {"PATH": "/bin", "GH_TOKEN": "x", "GITHUB_TOKEN": "x",
-                                                   "SSH_AUTH_SOCK": "/x", "OPENCODE_CONFIG_CONTENT": "{}"})
-        self.assertFalse({"GH_TOKEN", "GITHUB_TOKEN", "SSH_AUTH_SOCK"} & env.keys())
-        denied = {r["resource"] for r in json.loads(env["OPENCODE_CONFIG_CONTENT"])["permissions"] if r["effect"] == "deny"}
-        self.assertLessEqual({"gh *", "git push *", "git commit *"}, denied)
+    def test_no_logins_and_the_limits_are_set(self):
+        env = contractor.contractor_env({"PATH": "/bin", "GH_TOKEN": "x", "GITHUB_TOKEN": "x", "GH_HOST": "x",
+                                         "SSH_AUTH_SOCK": "/x", "OPENCODE_CONFIG_CONTENT": "{}"})
+        self.assertNotIn("x", env.values())
+        self.assertEqual(env["SSH_AUTH_SOCK"], "")
+        policies = json.loads(env["OPENCODE_CONFIG_CONTENT"])["policies"]
+        self.assertEqual({p["effect"] for p in policies}, {"deny"})
+        self.assertIn({"action": "mcp.use", "resource": "*", "effect": "deny"}, policies)
+        self.assertLessEqual({"shell:gh *", "shell:git push *", "shell:git commit *", "external_directory:*"},
+                             {p["resource"] for p in policies})
+
+    def test_t3_code_gets_the_same_limits(self):
+        with tempfile.TemporaryDirectory() as d:
+            settings, entry = Path(d) / "settings.json", contractor.provider()
+            self.assertRaises(contractor.Problem, contractor.check_provider, settings)
+            settings.write_text(json.dumps({"providerInstances": {"contractor": entry}}))
+            contractor.check_provider(settings)
+            entry["environment"][0]["value"] = "{}"
+            settings.write_text(json.dumps({"providerInstances": {"contractor": entry}}))
+            self.assertRaises(contractor.Problem, contractor.check_provider, settings)
+
+    def test_prepare_tells_rich_before_it_prints(self):
+        with mock.patch.object(contractor, "notify", side_effect=contractor.Problem("down")), \
+                mock.patch.object(contractor, "check_provider"), \
+                mock.patch("sys.stdin", io.StringIO("Do it")), mock.patch("sys.stdout", io.StringIO()) as out:
+            self.assertRaises(contractor.Problem, contractor.prepare, "team", "a job")
+        self.assertEqual(out.getvalue(), "")
 
     def test_the_lead_is_found(self):
         self.assertEqual(contractor.lead(), "corbel")
