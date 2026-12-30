@@ -79,6 +79,7 @@ Never design direction, architecture, saved data, syncing, security, money, QA o
      `delegate_task`, with the `contractor` provider (never `opencode`, which has no limits), the default model and
      `isolation: "worktree"`. The job gets its own thread, which Rich can watch. It starts from the commit the lead's
      checkout is on, so check that first. Give the branch a proper name before committing.
+     This only works from a session opened in the project itself, because T3 Code can't delegate to another project.
    - **Anywhere else:** make a worktree on a new branch, and run `bin/contractor run <channel> "<job>" < brief.md` in it.
 3. The engineer, or the lead for a small job, reads the whole diff and runs the checks again. The contractor's report is
    a claim, not proof. They commit it as themselves, with a `Co-Authored-By` line naming the contractor's model, and
