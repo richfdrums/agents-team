@@ -85,3 +85,27 @@
 
 ## Thanks
 - Recipe Book, December 26, 2026. Rich, to all of us: "You guys have done a wonderful job, thanks!!"
+
+## ClickPocket: how to test it
+- Silence a copy: set `engine.mainMixerNode.outputVolume = 0` before `engine.start()` in ClickEngine. Bundle id: `BUNDLE_ID_PREFIX=local.tove`.
+- Saved data: a test that drives AppModel on the old build writes real presets.json/current.json into the app's container. Keep volumes within 0...1, or load resets that groove. Names cut at 60 can end in a space.
+- Pass `-collect-test-diagnostics never`. A failed test otherwise ran a sysdiagnose for minutes, at a load of 400.
+- Time main-thread stalls with a Timer. A Task.sleep loop showed a false 0.5 s stall when background decodes filled the pool.
+- Step 2 of drum kits (e9440bf) passed. AppModel's kit wiring had no tests: recheck it by hand in step 3.
+- Drum kits step 3 (0a2e321) passed. My worktree can be gone on a later turn: clone the public repo into the scratchpad.
+- Screens without tapping: launch with `-sheet kit` / `-surface pads` and seed Documents/Library (launch once first, the app makes the folder). 375x667 is my `tove-kits-se`.
+- A kit panel or sheet tap sent right after the opening tap can be lost. Read the screen in between.
+
+## ClickPocket sim QA (Dec 2026)
+- Simulator tool access is per device; if refused, ask the lead (they can attach it). Take a screenshot before a tap/swipe if auto mode asks.
+- `BeatGlyphTests.litNeighboursNeverTouch` can crash (index out of range) under very heavy load; rerun before blaming the branch.
+- In-app timing probe: the sound bank is built on first sound, so trigger one silent hit before measuring loads.
+
+## ClickPocket issue 14 (settings panel closes on drag), Dec 30
+- Reproduced on bb576be, fixed in ddb94ae. Scratchpad `tove-14/`: `before/` and `after/` copies, shared `DragTests.swift` (copy it into a `ClickPocketUITests/` folder, add the UI target to project.yml, run xcodegen), `results*.csv`.
+- UI test target is not in the repo: add it to project.yml in the copy. A probe on the grabber (`onGeometryChange`, writes its frame to a file) gives the exact boundary; the XCUI tree can't see it (hidden).
+- Launch args: `-mode groove|click`, `-UIPreferredContentSizeCategoryName UICTContentSizeCategoryAccessibilityXXXL`. Panel at AX5 on SE: scroll view 90..414, grabber 414..438.
+- Drag with `press(forDuration:0.05, thenDragTo:, withVelocity:300)`. Each try takes ~20 s (reopen + waits): 70 tries is 25 min. Run in the background with a long timeout, keep tries few.
+- Reading `.frame` of an element that is gone throws: don't log a frame after the panel closed.
+- Unit tests: `CLICKPOCKET_STEM_STUDIO=YES -only-testing:ClickPocketTests`. Swift Testing counts show as "Test run with N tests", XCTest says "Executed 0 tests".
+- Open: at default text size the rows don't scroll and a drag within ~12 pt above the grabber still closes (before: ~15+). Not explained; not at large text.
