@@ -10,6 +10,7 @@ work in other repos.
 - `retros/`: a look back at each project, with everyone's notes from the time
 - `bin/team`: GitHub identities
 - `bin/slack`: Slack messages, one app for the whole team
+- `bin/contractor`: Claude usage, and jobs for a non-Claude contractor (needs OpenCode)
 - `tests/`: `python3 -m unittest discover tests`
 
 ## Set up a member's GitHub identity

@@ -1,0 +1,159 @@
+#!/usr/bin/env -S python3 -I
+"""A contractor for the team: a free, non-Claude model, run through OpenCode when Claude's usage limit is near.
+
+  contractor usage                         how much of Claude's limits is used, and what that means for new work
+  contractor run <channel> <job> [model]   tell Rich on Slack, then do the brief on standard input, in this folder
+
+Run it from a git worktree made for the job. The contractor can read and change files there and run commands. It can't
+commit, push, use GitHub, or open files elsewhere with its file tools, and it doesn't get Rich's logins. These rules
+stop mistakes. They are not a security wall: a command it runs still has the reach of Rich's Mac account.
+
+Usage comes from T3 Code's logs, so it is unknown when no recent Claude session ran there.
+"""
+import json, os, re, subprocess, sys, tempfile, time
+from datetime import datetime
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+LOGS = Path.home() / ".t3" / "userdata" / "logs" / "provider"
+MODEL = "opencode/deepseek-v4.1-flash-free"  # Free, no retention, no training (opencode.ai/docs/zen, 2026-12-30)
+OFFLOAD, STOP = 70, 90  # Percent of the five-hour limit
+EVENT = '"payload":{"type":"rate_limit_event"'
+DENIED = ["gh *", "git push *", "git * push *", "git commit *", "git * commit *", "security *",
+          "*bin/team *", "*bin/slack *", "*bin/contractor *"]
+
+
+class Problem(Exception):
+    pass
+
+
+# Usage
+
+def latest(logs):
+    """The newest usage record: when it was written, and Claude's usage windows."""
+    newest = None
+    for path in logs.glob("events.*.log"):
+        with open(path, errors="replace") as f:
+            for line in f:
+                if EVENT not in line:
+                    continue
+                try:
+                    payload = json.loads(line[line.index("{"):])["event"]["payload"]
+                    windows = payload["rate_limit_info"]["unifiedWindows"]
+                    at = datetime.fromisoformat(payload["written_at"].replace("Z", "+00:00")).timestamp()
+                    windows["five_hour"]["utilization"], windows["five_hour"]["resetsAt"]
+                except (ValueError, KeyError, TypeError):
+                    continue
+                if newest is None or at > newest[0]:
+                    newest = at, windows
+    return newest
+
+
+def advice(percent):
+    if percent >= STOP:
+        return "STOP: start no Claude work. Write the briefs that are left and save where things stand."
+    if percent >= OFFLOAD:
+        return "OFFLOAD: new work that suits the contractor goes to it."
+    return "NORMAL: the team does the work."
+
+
+def usage(logs, now):
+    found = latest(logs)
+    if not found:
+        return "UNKNOWN: no usage record found. Ask Rich."
+    at, windows = found
+    five = windows["five_hour"]
+    if five["resetsAt"] <= now:
+        return "UNKNOWN: the five-hour limit has reset since the last record. Check again after the next turn."
+    percent = round(five["utilization"] * 100)
+    lines = [advice(percent),
+             f"Five-hour limit: {percent}% used, resets {time.strftime('%a %H:%M', time.localtime(five['resetsAt']))}"]
+    week = windows.get("seven_day")
+    if week and week["resetsAt"] > now:
+        lines.append(f"Weekly limit: {round(week['utilization'] * 100)}% used, "
+                     f"resets {time.strftime('%a %H:%M', time.localtime(week['resetsAt']))}")
+    lines.append(f"Recorded {round((now - at) / 60)} minutes ago. It may be higher now.")
+    return "\n".join(lines)
+
+
+# Running a job
+
+def rules():
+    denied = [{"action": "shell", "resource": r, "effect": "deny"} for r in DENIED]
+    return {"permissions": [{"action": "external_directory", "resource": "*", "effect": "deny"},
+                            {"action": "read", "resource": "*.env", "effect": "deny"},
+                            {"action": "subagent", "resource": "*", "effect": "deny"}, *denied]}
+
+
+def contractor_env(config_dir, base=os.environ):
+    """An environment without Rich's GitHub and SSH logins, and with the contractor's rules."""
+    env = {k: v for k, v in base.items()
+           if not re.match(r"(GH_|GITHUB_|GIT_|OPENCODE_)", k) and k != "SSH_AUTH_SOCK"}
+    env.update(GH_CONFIG_DIR=config_dir, GH_PROMPT_DISABLED="1", GIT_TERMINAL_PROMPT="0", GIT_SSH_COMMAND="false",
+               GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="credential.helper", GIT_CONFIG_VALUE_0="",
+               OPENCODE_CONFIG_CONTENT=json.dumps(rules()))
+    return env
+
+
+def git(*args):
+    r = subprocess.run(["git", *args], capture_output=True, text=True)
+    if r.returncode:
+        raise Problem("This folder isn't a git repo")
+    return r.stdout.strip()
+
+
+def check_folder():
+    if git("rev-parse", "--absolute-git-dir") == git("rev-parse", "--path-format=absolute", "--git-common-dir"):
+        raise Problem("Run this from a worktree made for the job (git worktree add), not the main checkout")
+    if git("status", "--porcelain"):
+        raise Problem("This worktree has uncommitted changes. Start clean, so the diff is only the contractor's")
+
+
+def lead():
+    found = re.search(r"^\| *(\w+) *\| *\[lead\]", (ROOT / "team.md").read_text(), re.M)
+    if not found:
+        raise Problem("team.md has no lead")
+    return found.group(1).lower()
+
+
+def notify(channel, job, model):
+    text = f"I'm handing a job to a contractor ({model}): {job}. Nothing for you to do."
+    r = subprocess.run([str(ROOT / "bin" / "slack"), "ask", lead(), channel], input=text, text=True,
+                       capture_output=True)
+    if r.returncode:
+        raise Problem(f"Couldn't tell Rich on Slack, so the job didn't start. {r.stderr.strip()}")
+
+
+def run(channel, job, model=MODEL):
+    brief = sys.stdin.read().strip()
+    if not brief:
+        raise Problem("There's no brief on standard input")
+    check_folder()
+    notify(channel, job, model)
+    prompt = f"{(ROOT / 'roles' / 'contractor.md').read_text()}\n# Your brief\n\n{brief}\n"
+    with tempfile.TemporaryDirectory() as config_dir:
+        # --standalone, because OpenCode's shared background server wouldn't see these rules.
+        code = subprocess.run(["opencode", "run", "--standalone", "--auto", "--title", f"Contractor: {job}",
+                               "--model", model, prompt], env=contractor_env(config_dir),
+                              stdin=subprocess.DEVNULL).returncode
+    print("\nChanged files, for the reviewer:\n" + (git("status", "--short") or "none"))
+    return code
+
+
+def main(args):
+    try:
+        if args == ["usage"]:
+            print(usage(LOGS, time.time()))
+        elif len(args) in (3, 4) and args[0] == "run":
+            return run(*args[1:])
+        else:
+            print(__doc__)
+            return 2
+    except Problem as e:
+        print(f"contractor: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))
