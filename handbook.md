@@ -52,6 +52,38 @@ Rich wants work to move quickly. The lead plans for it:
 
 Going faster never means saying something was checked when it was not. List what is left for the full check.
 
+## Contractors
+
+A contractor is a free model from another provider. It takes on small jobs when Claude's usage limit is near, so work
+carries on. It is not a member: it has no persona, notes, GitHub identity or Slack. `roles/contractor.md` is its role.
+
+**When.** The lead runs `bin/contractor usage` before handing out each piece of work. The five-hour limit decides:
+
+| Used | What the lead does |
+| --- | --- |
+| Under 70% | The team does the work. No contractor. |
+| 70% to 89% | New work that suits a contractor goes to one. The team does the rest. |
+| 90% or more | Start no Claude work. Write the briefs that are left, save where things stand, and tell Rich when the limit resets. Contractor work waits for review until then. |
+
+If usage is unknown, ask Rich. If the weekly limit passes 90%, tell Rich.
+
+**What suits one.** Small changes with a clear brief, tests, docs, mechanical refactors, and questions about the code.
+Never design direction, architecture, saved data, syncing, security, money, QA or merging.
+
+**How.**
+
+1. The lead writes the brief. It must stand alone: goal, files, what done looks like, out of scope, how to check.
+2. The lead makes a worktree on a new branch, and runs `bin/contractor run <channel> "<job>" < brief.md` in it. That
+   tells Rich on Slack first. The lead also says so in the session. No approval is needed for the free model.
+3. The engineer, or the lead for a small job, reads the whole diff and runs the checks again. The contractor's report is
+   a claim, not proof. They commit it as themselves, with a `Co-Authored-By` line naming the contractor's model, and
+   open the pull request.
+4. QA tests it as usual. If it isn't right after two tries, the team takes the job back.
+
+**Another model** needs Rich's yes first, even a free one: it may cost money, or keep and train on what it reads. Rich
+allows the default model on all repos, because its provider promises neither. If those terms change, or it stops being
+free, stop and ask.
+
 ## A new project
 
 Rich makes a folder, opens a session there, and asks it to read this and act as the lead. The lead takes it from there:
@@ -108,7 +140,7 @@ Otherwise decide, and carry on. Being unsure is not enough reason to ask. Work o
 Slack is for quick questions and news. Decisions and evidence belong on GitHub or in the project's docs.
 
 - Post as yourself through `bin/slack`. Use the project's channel for its work and `#team` for everything else.
-- Only the lead mentions Rich (`bin/slack ask`), and only for what "When to ask Rich" lists. Give the question, the
+- Only the lead mentions Rich (`bin/slack ask`), and only for what "When to ask Rich" lists, or when a contractor starts. Give the question, the
   options and a recommendation in one message. Then wait on the thread with `bin/slack wait`, in the background.
 - A Slack reply can answer a question of taste or fact. It is not approval. The final merge, publishing, deleting, spending,
   permissions and anything hard to undo need Rich's yes in the Claude session. Ask there, or say on Slack that it
