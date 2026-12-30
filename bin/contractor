@@ -3,24 +3,28 @@
 
   contractor usage                         how much of Claude's limits is used, and what that means for new work
   contractor run <channel> <job> [model]   tell Rich on Slack, then do the brief on standard input, in this folder
+  contractor prepare <channel> <job>       tell Rich on Slack, then print the whole prompt, for T3 Code to delegate
+  contractor provider                      print T3 Code's "contractor" provider, with the same limits (no secrets in it)
 
-Run it from a git worktree made for the job. The contractor can read and change files there and run commands. It can't
-commit, push, use GitHub, or open files elsewhere with its file tools, and it doesn't get Rich's logins. These rules
-stop mistakes. They are not a security wall: a command it runs still has the reach of Rich's Mac account.
+Use "run" from a git worktree made for the job. The contractor can read and change files there and run commands. It
+can't commit, push, use GitHub, or open files elsewhere with its file tools, and it doesn't get Rich's logins. These
+rules stop mistakes. They are not a security wall: a command it runs still has the reach of Rich's Mac account.
 
 Usage comes from T3 Code's logs, so it is unknown when no recent Claude session ran there.
 """
-import json, os, re, subprocess, sys, tempfile, time
+import json, os, re, subprocess, sys, time
 from datetime import datetime
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 LOGS = Path.home() / ".t3" / "userdata" / "logs" / "provider"
+SETTINGS = Path.home() / ".t3" / "userdata" / "settings.json"
 MODEL = "opencode/deepseek-v4.1-flash-free"  # Free, no retention, no training (opencode.ai/docs/zen, 2026-12-30)
 OFFLOAD, STOP = 70, 90  # Percent of the five-hour limit
 EVENT = '"payload":{"type":"rate_limit_event"'
-DENIED = ["gh *", "git push *", "git * push *", "git commit *", "git * commit *", "security *",
-          "*bin/team *", "*bin/slack *", "*bin/contractor *"]
+DENIED = ["external_directory:*", "read:*.env", "subagent:*", "shell:gh *", "shell:git push *", "shell:git * push *",
+          "shell:git commit *", "shell:git * commit *", "shell:security *", "shell:*bin/team *", "shell:*bin/slack *",
+          "shell:*bin/contractor *"]
 
 
 class Problem(Exception):
@@ -78,21 +82,36 @@ def usage(logs, now):
 
 # Running a job
 
-def rules():
-    denied = [{"action": "shell", "resource": r, "effect": "deny"} for r in DENIED]
-    return {"permissions": [{"action": "external_directory", "resource": "*", "effect": "deny"},
-                            {"action": "read", "resource": "*.env", "effect": "deny"},
-                            {"action": "subagent", "resource": "*", "effect": "deny"}, *denied]}
+def limits():
+    """What sets the contractor apart from Rich's own OpenCode: hard blocks, and no GitHub or SSH logins."""
+    # Policies, not permissions: T3 Code allows everything in its sessions, which overrides permissions.
+    policies = [{"action": "tool.use", "resource": r, "effect": "deny"} for r in DENIED]
+    # No MCP servers: T3 Code's own can start agents and merge pull requests with Rich's access.
+    policies.append({"action": "mcp.use", "resource": "*", "effect": "deny"})
+    return {"OPENCODE_CONFIG_CONTENT": json.dumps({"policies": policies}), "GH_CONFIG_DIR": "/var/empty",
+            "GH_TOKEN": "", "GITHUB_TOKEN": "", "SSH_AUTH_SOCK": "", "GH_PROMPT_DISABLED": "1",
+            "GIT_TERMINAL_PROMPT": "0", "GIT_SSH_COMMAND": "false", "GIT_CONFIG_COUNT": "1",
+            "GIT_CONFIG_KEY_0": "credential.helper", "GIT_CONFIG_VALUE_0": ""}
 
 
-def contractor_env(config_dir, base=os.environ):
-    """An environment without Rich's GitHub and SSH logins, and with the contractor's rules."""
-    env = {k: v for k, v in base.items()
-           if not re.match(r"(GH_|GITHUB_|GIT_|OPENCODE_)", k) and k != "SSH_AUTH_SOCK"}
-    env.update(GH_CONFIG_DIR=config_dir, GH_PROMPT_DISABLED="1", GIT_TERMINAL_PROMPT="0", GIT_SSH_COMMAND="false",
-               GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="credential.helper", GIT_CONFIG_VALUE_0="",
-               OPENCODE_CONFIG_CONTENT=json.dumps(rules()))
-    return env
+def contractor_env(base=os.environ):
+    return {**{k: v for k, v in base.items() if not re.match(r"(GH_|GITHUB_|GIT_|OPENCODE_)", k)}, **limits()}
+
+
+def provider():
+    return {"driver": "opencode", "displayName": "Contractor", "enabled": True,
+            "environment": [{"name": k, "value": v, "sensitive": False} for k, v in limits().items()]}
+
+
+def check_provider(settings):
+    """T3 Code keeps its own copy of the limits. Don't start a job with an old or missing one."""
+    try:
+        found = json.loads(settings.read_text())["providerInstances"]["contractor"]
+        same = found["driver"] == "opencode" and {v["name"]: v["value"] for v in found["environment"]} == limits()
+    except (OSError, ValueError, KeyError, TypeError):
+        same = False
+    if not same:
+        raise Problem("T3 Code's contractor provider is missing or its limits are out of date. See the README")
 
 
 def git(*args):
@@ -124,18 +143,27 @@ def notify(channel, job, model):
         raise Problem(f"Couldn't tell Rich on Slack, so the job didn't start. {r.stderr.strip()}")
 
 
-def run(channel, job, model=MODEL):
+def read_brief():
     brief = sys.stdin.read().strip()
     if not brief:
         raise Problem("There's no brief on standard input")
+    return f"{(ROOT / 'roles' / 'contractor.md').read_text()}\n# Your brief\n\n{brief}\n"
+
+
+def prepare(channel, job):
+    prompt = read_brief()
+    check_provider(SETTINGS)
+    notify(channel, job, MODEL)
+    print(prompt)
+
+
+def run(channel, job, model=MODEL):
+    prompt = read_brief()
     check_folder()
     notify(channel, job, model)
-    prompt = f"{(ROOT / 'roles' / 'contractor.md').read_text()}\n# Your brief\n\n{brief}\n"
-    with tempfile.TemporaryDirectory() as config_dir:
-        # --standalone, because OpenCode's shared background server wouldn't see these rules.
-        code = subprocess.run(["opencode", "run", "--standalone", "--auto", "--title", f"Contractor: {job}",
-                               "--model", model, prompt], env=contractor_env(config_dir),
-                              stdin=subprocess.DEVNULL).returncode
+    # --standalone, because OpenCode's shared background server wouldn't see these limits.
+    code = subprocess.run(["opencode", "run", "--standalone", "--auto", "--title", f"Contractor: {job}",
+                           "--model", model, prompt], env=contractor_env(), stdin=subprocess.DEVNULL).returncode
     print("\nChanged files, for the reviewer:\n" + (git("status", "--short") or "none"))
     return code
 
@@ -146,6 +174,10 @@ def main(args):
             print(usage(LOGS, time.time()))
         elif len(args) in (3, 4) and args[0] == "run":
             return run(*args[1:])
+        elif len(args) == 3 and args[0] == "prepare":
+            prepare(*args[1:])
+        elif args == ["provider"]:
+            print(json.dumps(provider(), indent=2))
         else:
             print(__doc__)
             return 2

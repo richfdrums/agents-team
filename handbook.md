@@ -73,8 +73,13 @@ Never design direction, architecture, saved data, syncing, security, money, QA o
 **How.**
 
 1. The lead writes the brief. It must stand alone: goal, files, what done looks like, out of scope, how to check.
-2. The lead makes a worktree on a new branch, and runs `bin/contractor run <channel> "<job>" < brief.md` in it. That
-   tells Rich on Slack first. The lead also says so in the session. No approval is needed for the free model.
+2. The lead starts the job one of two ways. Both tell Rich on Slack first, and have the same limits. The lead also says
+   so in the session. No approval is needed for the free model.
+   - **In T3 Code:** run `bin/contractor prepare <channel> "<job>" < brief.md`. Pass what it prints, unchanged, to
+     `delegate_task`, with the `contractor` provider (never `opencode`, which has no limits), the default model and
+     `isolation: "worktree"`. The job gets its own thread, which Rich can watch. It starts from the commit the lead's
+     checkout is on, so check that first. Give the branch a proper name before committing.
+   - **Anywhere else:** make a worktree on a new branch, and run `bin/contractor run <channel> "<job>" < brief.md` in it.
 3. The engineer, or the lead for a small job, reads the whole diff and runs the checks again. The contractor's report is
    a claim, not proof. They commit it as themselves, with a `Co-Authored-By` line naming the contractor's model, and
    open the pull request.
