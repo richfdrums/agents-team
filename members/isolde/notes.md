@@ -59,3 +59,11 @@ From the ClickPocket redesign, my first project.
 
 ## Thanks
 - Recipe Book, December 26, 2026. Rich, to all of us: "You guys have done a wonderful job, thanks!!"
+
+## ClickPocket: drum kits (issue 16, PR 17)
+- Spec is `docs/kits/spec.md`; `node docs/kits/mockups/make.mjs` rewrites the mockups. Compare the built app with it.
+- Headless Chrome renders silently: `--headless --mute-audio --screenshot`, `?g=<group>`, `--dump-dom` for widths.
+- In zsh, `set -- $g` doesn't split words; use `${=g}`.
+- The session scratchpad is shared with teammates. Use a subfolder of your own.
+- Check built: preset name width beside "Modern rock kit" at 375; panel heights 148 and 136; large text.
+- Asked the lead: every kit needs the same `kit.*` ids, and where an 808 clap would go.

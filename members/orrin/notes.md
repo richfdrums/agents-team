@@ -75,3 +75,9 @@
 
 ## Thanks
 - Recipe Book, December 26, 2026. Rich, to all of us: "You guys have done a wonderful job, thanks!!"
+
+## ClickPocket
+- ffmpeg drops the end of an ALAC `.caf`. Decode those with `afconvert` when measuring or re-encoding.
+- Kit sounds come from `tools/make_samples.py`; the listening page builder is untracked in that run's `build/kits/`.
+- Test a web page with sound headlessly: Chrome with `--mute-audio`, driven over DevTools from Node (no packages).
+- Unit tests: pass `CLICKPOCKET_STEM_STUDIO=YES` to xcodebuild, or the import tests are left out.
