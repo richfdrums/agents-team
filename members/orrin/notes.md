@@ -124,3 +124,24 @@
   launch the binary with `--user-data-dir`, `--remote-debugging-port` and `BASSHUB_SYNC_FOLDER`; drive over CDP (global WebSocket).
   `Browser.getWindowForTarget` isn't available, so windows can't be minimized. Clean up: pkill by name, `lsregister -u`, rm `out/`, check `open <scheme>://x` fails.
 - `mac-app-build` (gitignored, main checkout) runs plain `npm run package`: ad hoc signed, so sync can't reach iCloud. It needs `npm run package:signed`.
+
+## ClickPocket setlists (PR 24, `feat/setlists`, worktree `~/Code/click-pocket-setlists`)
+- Stage = `AppModel.stage`; the engine gets the song via setTempo/setPattern/setGap + `start()` (reset = beat 1). Main-setup engine calls are gated on `stage == nil`; `closeStage` puts them back. Sequencer untouched.
+- No device tools (T3 "Agent device access" was off). Drive the simulator with a UI test in a scratch copy (xcodegen + `bundle.ui-testing` target, scratch bundle id, zeroed render output). Screenshots via `XCUIScreen` written to scratchpad.
+- App needs iOS 18 (`Mutex`), so the only 393x852 / 375x667 sims (iOS 17.5) can't run it; I framed the stage to 393x759 / 375x647 in the scratch copy.
+- `NavigationStack(path:)` typed `[Route]` silently ignores pushes of other value types: use `NavigationPath`. Two covers on one state conflict: present the stage once, from the Library's stack.
+- UI tests: uninstall the scratch app first (data persists), main Play is also in the query under a cover (pick the hittable one). `simctl uninstall` needs a booted sim.
+- TextField `foregroundColor(danger)` didn't change the typed digits' colour in my check; underline did.
+
+## ClickPocket voice count (PR 25, `feat/voice-count`, worktree `~/Code/click-pocket-voice`, base `feat/setlists`)
+- Words are sounds `count.<voice>.<n>` with a choke group of their own (2), built in `Song.pattern(words:)`; `CountWords.swift` holds the one
+  rule (trim, "heard at" = voice onset under 1 kHz, level to the click). Sequencer can't start a sample before Play, so a word starts at
+  `beat - heardAt` (max half a beat) and "one" stays a few ms late. PR 24's head moved to ec6a41a after I branched: not rebased.
+- `AVSpeechSynthesizer.write` works in the iOS 27 simulator (Samantha, ~3 s for 8 words). Make the synthesizer on the main actor (it delivers on
+  the main run loop), poll for the empty end buffer with an idle fallback. `AVSpeechSynthesisVoice.speechVoices()` costs 15 to 40 ms: cache it.
+- Timing check without a device: render `Sequencer` offline and find each word by cross-correlating its 10 to 30 ms (after the choke fade ends).
+- UI check: copy the repo to the scratchpad, change bundle id/name in `Base.xcconfig`, zero `left` after `sequencer.render` in `ClickEngine`,
+  add a `ClickPocketUITests` target, seed `Documents/Library/setlists.json` via `simctl get_app_container`, reset remembered choices with launch
+  args (`-stage.countWith click`). `test-without-building` doesn't rebuild the test: build-for-testing after editing it. Text size launch arg
+  names: `UICTContentSizeCategoryXL`, `...AccessibilityXXXL` (not "ExtraLarge").
+- Tove had iPhone 17 (iOS 27) booted; I used iPhone 17e. `xcodebuild test` shuts the simulator down when it ends.

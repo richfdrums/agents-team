@@ -126,3 +126,10 @@
 - Check script for keys: read the Maps key from settings and `.env`, search bytes, print yes/no; run it on a full db copy too as a positive control.
 - Restore dialogs (native file picker and confirm) can't be driven without clicking OS dialogs: left unchecked. Rich's real Mac db has a Maps key in settings, so the key check has teeth.
 - Result: pass, no blockers; comment is on PR 24.
+
+## ClickPocket setlists (PR 24, 69fd768), Jan 1: light pass, pass
+- UI test target added in a copy (project.yml + `ClickPocketUITests/SL.swift`, scratchpad `tove-out/`): snap() dumps every label to a log, so no screenshots needed. The whole set of checks took ~25 runs.
+- `el(label)` with `.any` hit the main screen's hidden "Add" image behind the sheet: tap `app.buttons[...]` first, or pick a hittable match.
+- Each test run gives the app a new container id. Find mine by the `MCMMetadataIdentifier` in `.com.apple.mobile_container_manager.metadata.plist`. A glob on `*/Documents/Library` also matched Rich's real `local.clickpocket.app` container on the same sim: I made its Library folder read-only for ~3 minutes and restored it. Never glob, and never chmod without checking the bundle id.
+- The preset delete asks through a confirmation dialog (second "Delete" tap). Song reorder works by dragging "Reorder Song N" handles in Edit mode.
+- Open: the "Couldn't save" alert didn't show in XCUI (2 of 2); the Not saved row did.
