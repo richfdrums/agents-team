@@ -67,3 +67,9 @@ From the ClickPocket redesign, my first project.
 - The session scratchpad is shared with teammates. Use a subfolder of your own.
 - Check built: preset name width beside "Modern rock kit" at 375; panel heights 148 and 136; large text.
 - Asked the lead: every kit needs the same `kit.*` ids, and where an 808 clap would go.
+
+## ClickPocket: setlists (issue 19)
+- Spec `docs/setlists/spec.md`; `node docs/setlists/make.mjs` rewrites `mockup.html` (Orbitron embedded, `?g=reach|edit|stage|more|cases`).
+- The lead changed the brief mid-run (song count, voice count). Draw the later-shipping control in the mockup and say how the layout looks without it: give its row to the flexible one.
+- macOS `sed -i` needs `''`; in a `&&` chain one failure skips the rest, so check the files exist.
+- Check built: stage list heights 238/213 (282/257 without Count with); "300" in Orbitron fits 345; add bar with the letter keyboard at 375.

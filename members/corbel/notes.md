@@ -40,6 +40,9 @@
 - iCloud renames a folder that two devices both create. Give each device its own file at the top. Simulated folders hide this.
 - Chain "test, commit, install" with a stop at the first failure. I once installed a build after a failed test.
 - For Bass Hub, Rich wants light QA: one short pass, blockers only (December 31, 2026).
+- Worktrees go in the project's `.claude/worktrees/<name>`, not beside the repo in `~/Code` (Rich, January 1, 2027). Put the
+  path in each brief, and check first that git ignores the folder.
+- Delete a branch only after the pull request's state says MERGED. I once deleted one after a blocked merge, which closed it.
 - This repo is public. Check notes for private facts before they are committed.
 
 ## Merging
