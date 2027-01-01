@@ -109,3 +109,20 @@
 - Reading `.frame` of an element that is gone throws: don't log a frame after the panel closed.
 - Unit tests: `CLICKPOCKET_STEM_STUDIO=YES -only-testing:ClickPocketTests`. Swift Testing counts show as "Test run with N tests", XCTest says "Executed 0 tests".
 - Open: at default text size the rows don't scroll and a drag within ~12 pt above the grabber still closes (before: ~15+). Not explained; not at large text.
+
+## Bass Hub (Electron) QA, Dec 31
+- Rename product name, bundle id, scheme (`LINK_SCHEME` in src/shared/deeplink.ts, forge protocols) in the worktree; the scratch userData is then `~/Library/Application Support/<productName>`. `electron-rebuild -f -w better-sqlite3` before `npm run package`.
+- Drive the packaged app with `open -a App [url] --args --remote-debugging-port=9333` and a small CDP script (Node's global WebSocket). `open <scheme-link>` afterwards is real macOS delivery. Screenshots via `screencapture` are black; use CDP `Page.captureScreenshot`.
+- `pgrep -f "MacOS/App"` also matches helpers: anchor with `^` or the kill fails and the "cold start" is really a running one.
+- Copy the real DB with `sqlite3 -readonly ... ".backup"`. Gear column is `is_wishlist`. A fishusa.com category page lists product links.
+- iPad sim: `simctl install` over the same bundle id keeps data but changes the container path; back up with `cp -Rp`, restore with `rsync -a --delete`. App writes a `backups/` file at launch.
+
+## Bass Hub iCloud sync (PR 24), Dec 31: blocker pass
+- Bash cwd resets to Rich's main checkout between calls: never run a file-writing tool (I overwrote their package.json with `asar extract-file`, restored with `git checkout`). Use `cd <abs path> &&` or `-C`.
+- Never name a shell function like a command (`cmp`): it recursed into a fork bomb. zsh's `GID` is read-only, so don't use it as a variable. TaskStop kills a runaway background task.
+- iPad sim, no iCloud: edit `ICloudFolder.root()` to a Mac folder and swap the NSMetadataQuery watcher for a 2 s Timer polling `list("devices")`. Build: `npm run build:ios`, then `xcodebuild -scheme App -destination id=<sim> PRODUCT_BUNDLE_IDENTIFIER=local.tove.bhqa CODE_SIGNING_ALLOWED=NO CODE_SIGN_ENTITLEMENTS=`; set CFBundleDisplayName with PlistBuddy, re-sign ad hoc, install. Data container: `simctl get_app_container <sim> <id> data`; drop the v1 db in `Library/Application Support/`.
+- Turn iPad sync on: `simctl spawn <sim> defaults write <id> sync.enabled -string 1`. That skips setEnabled's forced first publish: bump `sync_state.changes` by 1 with the app closed. External sqlite3 writes while the app is open are noticed by its 1.5 s tick and published after about 3 s.
+- Mac scratch: pass `--user-data-dir=` explicitly, plus `open -n --env BASSHUB_SYNC_FOLDER=...`. Quit with `osascript -e 'tell application "<name>" to quit'`.
+- Check script for keys: read the Maps key from settings and `.env`, search bytes, print yes/no; run it on a full db copy too as a positive control.
+- Restore dialogs (native file picker and confirm) can't be driven without clicking OS dialogs: left unchecked. Rich's real Mac db has a Maps key in settings, so the key check has teeth.
+- Result: pass, no blockers; comment is on PR 24.
