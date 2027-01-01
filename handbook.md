@@ -48,6 +48,8 @@ Rich wants work to move quickly. The lead plans for it:
 - **Test tools once.** Build what testing needs in the first step, and reuse it.
 - **Risky parts early.** Ask Rich to try each risky part, such as syncing, on real devices as soon as it works. Don't
   leave it for the end.
+- **One writer per synced file.** Devices that sync through iCloud never share a file or folder that both create. Each
+  writes only its own.
 - **Test the result.** A test checks the thing itself, such as a video that plays, and not only a button beside it.
 
 Going faster never means saying something was checked when it was not. List what is left for the full check.
@@ -177,6 +179,10 @@ Rich is using this computer while we work.
   simulators or remove Rich's apps.
 - One simulator for each member, never shared, and no more than two running at once.
 - Do not use Rich's real servers, files or accounts for tests.
+- Give every test build a scratch name, app id and link scheme, so it can't open the real app's data. Never leave a build
+  with the real name behind.
+- Use full paths in commands that write files. Stop a chain of commands at the first failure, above all before a commit or
+  an install.
 
 ## Safety
 

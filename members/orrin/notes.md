@@ -81,3 +81,46 @@
 - Kit sounds come from `tools/make_samples.py`; the listening page builder is untracked in that run's `build/kits/`.
 - Test a web page with sound headlessly: Chrome with `--mute-audio`, driven over DevTools from Node (no packages).
 - Unit tests: pass `CLICKPOCKET_STEM_STUDIO=YES` to xcodebuild, or the import tests are left out.
+
+## Bass Hub iCloud (issue 22 step 1, worktree `~/Code/bass-hub-sync`, branch `feat/icloud-sync`)
+- Xcode on this Mac has NO Apple account (`defaults read com.apple.dt.Xcode` lists none), so `xcodebuild -allowProvisioningUpdates`
+  fails with "No Accounts" once a new capability needs a new profile. Only Rich can add it (Xcode > Settings > Accounts, 2FA).
+- `devicectl device copy from ... --source /` fails on SplashBoard files. Copy `Library/Application Support` alone, and retry:
+  it failed once with "connection no longer valid". iPad backup is in `~/Code/bass-hub-backups/ipad-20261231-1600` (db opens, ok).
+- Unsigned compile check of the iPad target: `xcodebuild ... -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO`.
+- Mac: packaged app, ad hoc (`com.github.Electron`), gets EPERM on `~/Library/Mobile Documents` with no prompt. Resigned with the
+  Apple Development identity (by SHA-1, to keep the name out of logs) and `--identifier com.richfredericks.basshub.mac`, the
+  same read hangs, probably on a TCC prompt that I couldn't see (screencapture fails). Don't run `osascript` against System Events.
+- `--user-data-dir` does take effect in the packaged app (probe logged the scratch path).
+- `brctl status` showed "SYNC DISABLED (app not installed)" for containers of apps not on this Mac. Check this for ours.
+
+## Bass Hub #21 (links, worktree `~/Code/bass-hub-links`, branch `feat/wishlist-links`)
+- Fresh worktree: `npm run package` ships better-sqlite3 built for system Node (ABI error at launch, no window). Run
+  `npx --no-install electron-rebuild -f -w better-sqlite3` first, then package.
+- macOS Launch Services ignores apps in temp dirs (`in-temp-dir`): a scratch app in /tmp never gets the scheme. Put it in
+  `~/Library/Caches/<name>/`, `lsregister -f -R -trusted`, and `lsregister -u` + delete at the end.
+- Packaged Electron scratch copy: add `remote-debugging-port` and a SIGUSR2-closes-windows hook (scratch only). Then drive it
+  and take screenshots over CDP from Node (global WebSocket); no Screen Recording or Accessibility permission needed.
+- `lsappinfo visibleProcessList` lists visible apps front to back: a permission-free "which browser was last used".
+- `simctl openurl` with a custom scheme shows "Open in X?" that only a tap dismisses; I have no tap tool, so the iPad
+  delivery test needs Rich or a UI-test harness. `simctl install` over an app kept its data (path changed).
+- Tackle Warehouse returns 403 from this network (curl, Node, real Chrome). Don't retry; fishusa.com pages load and have
+  Z-Man titles. Old Electron bundle id was `com.electron.bass-hub`; nothing in the code depends on it.
+- zsh does not word-split `$VAR`: use arrays or functions in test scripts.
+- Never leave a packaged build with the REAL product name, bundle id and scheme in `out/` (or anywhere Launch Services scans):
+  `open bass-hub://...` launched it against Rich's real database. Test only scratch-named builds, delete `out/` of the
+  worktree when done, then confirm `open bass-hub://x` says "No application knows how to open URL".
+- Electron `did-start-loading` also fires for iframes (maps, video); use `did-start-navigation` with `isMainFrame && !isSameDocument`.
+  `app.isReady()` is true while `whenReady` is still awaiting the database: use your own "startup done" flag.
+  To reproduce a startup race in a scratch copy, add a `setTimeout` delay after the database opens (scratch only).
+
+## Bass Hub #22 sync (PR 24, branch `feat/icloud-sync`, worktree `~/Code/bass-hub-sync`)
+- Open: Rich to try on real devices (signed Mac build, iPad). iPad app only compiled for the simulator, never run. Corbel reads merge code first.
+- Tests: `npm test` (esbuild bundle + `node:sqlite`, no new dependency); `-- --real mac.db ipad.db` for real copies. Copy the live Mac DB with
+  `sqlite3 "file:...?mode=ro" "VACUUM INTO '...'"`. Break a trigger/allowlist on purpose to see a test fail: did it for no-echo and Maps key.
+- Real data: Mac had deleted 2 links before it had delete markers; iPad still has them, so the first sync brings them back on the Mac.
+- zsh `setopt nonomatch` for `--include=*.ts` greps; empty dirs don't survive `git stash -u` (mkdir tests again).
+- Packaged scratch test: patch productName/bundle id/scheme, `electron-rebuild`, `npm run package`, `git checkout` the patched files at once,
+  launch the binary with `--user-data-dir`, `--remote-debugging-port` and `BASSHUB_SYNC_FOLDER`; drive over CDP (global WebSocket).
+  `Browser.getWindowForTarget` isn't available, so windows can't be minimized. Clean up: pkill by name, `lsregister -u`, rm `out/`, check `open <scheme>://x` fails.
+- `mac-app-build` (gitignored, main checkout) runs plain `npm run package`: ad hoc signed, so sync can't reach iCloud. It needs `npm run package:signed`.

@@ -37,6 +37,9 @@
 - Before saying "ready to upload", make a trial archive and check Apple's current rules for uploads.
 - Don't call a risky part done before it has run on the real service. Simulated sync passed thousands of runs, and the
   first try on two devices still found a gap.
+- iCloud renames a folder that two devices both create. Give each device its own file at the top. Simulated folders hide this.
+- Chain "test, commit, install" with a stop at the first failure. I once installed a build after a failed test.
+- For Bass Hub, Rich wants light QA: one short pass, blockers only (December 31, 2026).
 - This repo is public. Check notes for private facts before they are committed.
 
 ## Merging
