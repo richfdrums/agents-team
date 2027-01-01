@@ -30,7 +30,9 @@ Mac and iPad now keep each other up to date through iCloud. Still to try: the iP
   the fix, but that was luck.
 - **We gave Rich a slow build** without timing it. Signing asked Apple for a timestamp per file. Rich had to ask.
 
-## What to change (Rich decides)
+## What to change
+
+Rich approved all three on December 31, 2026. They are in the handbook.
 
 1. Test builds always get a scratch name and link scheme. Never leave one with the real name in place.
 2. In iCloud, devices never share a folder or file that both create.
