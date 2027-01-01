@@ -35,9 +35,10 @@ Not tested by the team: a Stem Studio import from the new + menu, VoiceOver, and
 
 ## What to change
 
-Proposed. Rich has not decided on these, and they are not in the handbook.
+Rich approved all three on January 1, 2027. They are in the handbook.
 
-1. When a feature depends on how it sounds or feels, give Rich a rough version to try before building the whole thing.
+1. Prototype when it makes sense. When a feature depends on how it sounds or feels, give Rich a rough version to try before
+   building the whole thing.
 2. Find a test app's data by its exact app id, never by a path pattern.
 3. Delete a branch only after checking that its pull request says merged.
 

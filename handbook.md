@@ -48,6 +48,8 @@ Rich wants work to move quickly. The lead plans for it:
 - **Test tools once.** Build what testing needs in the first step, and reuse it.
 - **Risky parts early.** Ask Rich to try each risky part, such as syncing, on real devices as soon as it works. Don't
   leave it for the end.
+- **Prototype when it makes sense.** When a feature depends on how it sounds or feels, give Rich a rough version to try
+  before building the whole thing.
 - **One writer per synced file.** Devices that sync through iCloud never share a file or folder that both create. Each
   writes only its own.
 - **Test the result.** A test checks the thing itself, such as a video that plays, and not only a button beside it.
@@ -138,6 +140,7 @@ Otherwise decide, and carry on. Being unsure is not enough reason to ask. Work o
   with Rich's login. If your identity does not work, stop and tell the lead.
 - Never act as another member.
 - One topic per issue. Small pull requests, one change each.
+- Delete a branch only after checking that its pull request says merged.
 - Branches start with `feat/`, `fix/` or `doc/`. Commits and pull request titles follow Conventional Commits.
 - End commits with the `Co-Authored-By` line the project asks for, naming the model that wrote it.
 - Write briefly and plainly. Put test output and long evidence under `<details>`.
@@ -181,6 +184,7 @@ Rich is using this computer while we work.
 - Do not use Rich's real servers, files or accounts for tests.
 - Give every test build a scratch name, app id and link scheme, so it can't open the real app's data. Never leave a build
   with the real name behind.
+- Find a test app's data by its exact app id, never by a path pattern, which can match the real app too.
 - Use full paths in commands that write files. Stop a chain of commands at the first failure, above all before a commit or
   an install.
 
