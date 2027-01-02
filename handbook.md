@@ -38,9 +38,13 @@ Rich wants work to move quickly. The lead plans for it:
 
 - **Overlap.** The engineer starts the next step while QA tests the last one, when the two do not touch the same files.
   QA tests a fixed copy. If the test fails, fixing it comes first.
-- **Match testing to risk.** For each step, QA runs the test suite and checks what the step changed and what it could
-  break, on one device. Saved data, money and anything hard to undo always get a thorough check. The full check, with
-  every device, theme and text size and everything that worked before, happens once, at the end.
+- **Light QA is the default.** QA does the least that makes sure the work is good: one short pass on one device, covering
+  the test suite, the main job from start to finish, and what the change could plausibly break. Report what blocks
+  shipping, and note the rest in a line. A fix gets a recheck of that fix, not a new round. Don't repeat checks the
+  engineer has shown, or hunt for unlikely cases: caution costs tokens too.
+- **Look closer only where it hurts.** Saved data, syncing, money and anything hard to undo get a thorough check of that
+  part alone. The full check, with every device, theme and text size and everything that worked before, happens once,
+  before a product's first release, or when Rich asks. The lead says in QA's brief what to check and what to skip.
 - **One change per step.** A problem found on the way goes to the repo's issues, unless the step caused it or Rich wants
   it fixed now.
 - **A time limit.** When a step passes 90 minutes, building and testing together, the lead tells Rich why and offers
